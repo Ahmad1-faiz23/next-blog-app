@@ -6,7 +6,7 @@ import BlogModel from "@/lib/models/BlogModel";
 
 let isConnected = false;
 
-// DB Loader
+// ================= DB CONNECT =================
 const LoadDB = async () => {
   if (!isConnected) {
     await ConnectDB();
@@ -15,8 +15,7 @@ const LoadDB = async () => {
   }
 };
 
-
-// ================= GET (ALL + SINGLE BLOG) =================
+// ================= GET BLOG =================
 export async function GET(request) {
   try {
     await LoadDB();
@@ -57,9 +56,7 @@ export async function GET(request) {
   }
 }
 
-
-
-// ================= POST (ADD BLOG) =================
+// ================= ADD BLOG =================
 export async function POST(request) {
   try {
     await LoadDB();
@@ -92,8 +89,6 @@ export async function POST(request) {
       date: Date.now(),
     });
 
-    console.log("Blog Saved");
-
     return NextResponse.json({
       success: true,
       msg: "Blog Added",
@@ -109,8 +104,6 @@ export async function POST(request) {
   }
 }
 
-
-
 // ================= DELETE BLOG =================
 export async function DELETE(request) {
   try {
@@ -120,8 +113,20 @@ export async function DELETE(request) {
 
     const blog = await BlogModel.findById(id);
 
-    // delete image from public folder
-    await unlink("./public" + blog.image);
+    if (!blog) {
+      return NextResponse.json({
+        success: false,
+        msg: "Blog Not Found",
+      });
+    }
+
+    // safe image delete
+    try {
+      const imagePath = path.join(process.cwd(), "public", blog.image);
+      await unlink(imagePath);
+    } catch (err) {
+      console.log("Image already deleted or not found");
+    }
 
     await BlogModel.findByIdAndDelete(id);
 
@@ -133,9 +138,9 @@ export async function DELETE(request) {
   } catch (error) {
     console.log(error);
 
-    return NextResponse.json(
-      { success: false, msg: "Error Deleting Blog" },
-      { status: 500 }
-    );
+    return NextResponse.json({
+      success: false,
+      msg: "Error Deleting Blog",
+    });
   }
 }
